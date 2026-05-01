@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>German Sentence Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAFAF8;
+    --bg2: #F2F1ED;
+    --bg3: #E8E7E3;
+    --text: #1C1C1A;
+    --text2: #5A5A56;
+    --text3: #8A8A84;
+    --border: rgba(0,0,0,0.1);
+    --purple: #6B5CE7; --purple-bg: #EEEDFE; --purple-text: #3C3489;
+    --teal: #0F9D76; --teal-bg: #E1F5EE; --teal-text: #085041;
+    --coral: #D85A30; --coral-bg: #FAECE7; --coral-text: #712B13;
+    --blue: #2E7DD1; --blue-bg: #E6F1FB; --blue-text: #0C447C;
+    --green: #5A9E1F; --green-bg: #EAF3DE; --green-text: #27500A;
+    --amber: #BA7517; --amber-bg: #FAEEDA; --amber-text: #633806;
+    --pink: #C44B72; --pink-bg: #FBEAF0; --pink-text: #72243E;
+    --gray-bg: #F1EFE8; --gray-text: #444441;
+  }
+  @media(prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --bg2: #1E1E1C; --bg3: #2A2A28;
+      --text: #E8E7E3; --text2: #A8A8A2; --text3: #6A6A64;
+      --border: rgba(255,255,255,0.1);
+      --purple: #AFA9EC; --purple-bg: #26215C; --purple-text: #CECBF6;
+      --teal: #5DCAA5; --teal-bg: #04342C; --teal-text: #9FE1CB;
+      --coral: #F0997B; --coral-bg: #4A1B0C; --coral-text: #F5C4B3;
+      --blue: #85B7EB; --blue-bg: #042C53; --blue-text: #B5D4F4;
+      --green: #97C459; --green-bg: #173404; --green-text: #C0DD97;
+      --amber: #FAC775; --amber-bg: #412402; --amber-text: #FAC775;
+      --pink: #ED93B1; --pink-bg: #4B1528; --pink-text: #F4C0D1;
+      --gray-bg: #2C2C2A; --gray-text: #D3D1C7;
+    }
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  header { text-align: center; margin-bottom: 32px; }
+  header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+  header p { font-size: 14px; color: var(--text2); }
+  header .subtitle { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text3); margin-top: 8px; padding: 6px 12px; background: var(--bg2); border-radius: 6px; display: inline-block; }
+
+  /* Flow connector */
+  .flow-line { display: flex; justify-content: center; padding: 2px 0; }
+  .flow-line .line { width: 2px; height: 24px; background: var(--border); }
+  .flow-line .arrow { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--text3); margin-top: -1px; }
+
+  /* Node styles */
+  .node { margin: 0 0 2px; position: relative; }
+  .node-box { border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: all 0.2s; position: relative; }
+  .node-box:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .node-box.has-detail::after { content: ''; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center; }
+  .node-title { font-weight: 600; font-size: 15px; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+  .node-sub { font-size: 13px; opacity: 0.8; line-height: 1.5; }
+  .node-bracket { font-family: 'DM Mono', monospace; font-size: 13px; opacity: 0.7; }
+  .node-tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.3); display: inline-block; margin-left: auto; }
+
+  /* Question nodes */
+  .question { text-align: center; padding: 10px 16px; border-radius: 10px; background: var(--bg2); font-weight: 500; font-size: 14px; color: var(--text2); margin-bottom: 2px; }
+
+  /* Branch container */
+  .branches { display: flex; gap: 6px; }
+  .branches > * { flex: 1; }
+
+  /* Triple branch */
+  .triple { display: flex; gap: 6px; }
+  .triple > * { flex: 1; }
+
+  /* Detail panel */
+  .detail-panel { display: none; }
+  .detail-panel.open { display: block; }
+  .detail-inner { padding: 12px; border-radius: 10px; margin: 6px 0 4px; border: 1px solid var(--border); background: var(--bg2); }
+  .detail-title { font-weight: 600; font-size: 13px; margin-bottom: 8px; color: var(--text2); }
+  .detail-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .detail-row > * { flex: 1; }
+  .detail-card { padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.6; }
+  .detail-card strong { font-weight: 600; display: block; margin-bottom: 2px; font-size: 13px; }
+  .detail-card em { font-style: italic; opacity: 0.8; }
+  .detail-note { font-size: 12px; text-align: center; padding: 8px; border-radius: 8px; font-weight: 500; margin-top: 6px; }
+  .detail-divider { border: none; border-top: 1px dashed var(--border); margin: 10px 0; }
+  .detail-subtitle { font-size: 12px; text-align: center; color: var(--text3); font-weight: 500; margin-bottom: 6px; }
+  .detail-examples { margin-top: 8px; }
+  .detail-ex { font-size: 12px; padding: 6px 10px; border-radius: 6px; margin-bottom: 4px; line-height: 1.5; }
+
+  /* Section dividers */
+  .section-break { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; }
+  .section-break .line { flex: 1; height: 1px; background: var(--border); }
+  .section-break .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); white-space: nowrap; }
+
+  /* Mode badges */
+  .mode-badge { font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; display: inline-block; margin-top: 6px; }
+
+  /* Tap hint */
+  .tap-hint { display: flex; align-items: center; gap: 4px; justify-content: center; font-size: 11px; color: var(--text3); margin-bottom: 20px; }
+  .tap-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--purple); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+  /* Pos1 examples */
+  .pos1-grid { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .pos1-row { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 10px; border-radius: 6px; background: var(--bg2); }
+  .pos1-row .pos1-word { font-weight: 600; min-width: 70px; }
+  .pos1-row .pos1-rest { opacity: 0.7; flex: 1; }
+  .pos1-row .pos1-label { font-size: 11px; opacity: 0.5; margin-left: auto; white-space: nowrap; }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .container { padding: 16px 12px 40px; }
+    header h1 { font-size: 22px; }
+    .node-box { padding: 12px 14px; }
+    .branches { flex-direction: column; }
+    .detail-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>German Sentence Builder</h1>
+    <p>One flowchart. Every sentence. Top to bottom.</p>
+    <div class="subtitle">[ ] frame &nbsp; { } finite &nbsp; ' ' modal &nbsp; ~ ~ perfekt &nbsp; &lt; &gt; zu &nbsp; ( ) nebensatz &nbsp; ^ ^ coord &nbsp; -- -- adverb</div>
+  </header>
+
+  <div class="tap-hint"><div class="tap-dot"></div> Tap coloured boxes to reveal grammar details</div>
+
+  <!-- ==================== FRAME VERB ==================== -->
+  <div class="node">
+    <div class="node-box" style="background: var(--purple-bg); color: var(--purple-text);" onclick="toggleDetail('frame')">
+      <div class="node-title">
+        [ Frame verb ]
+        <span class="node-tag">MODE 1: V2</span>
+      </div>
+      <div class="node-sub">glauben, finden, denken, sagen — starts the sentence</div>
+    </div>
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+  <div class="flow-line"><div class="arrow"></div></div>
+
+  <!-- ==================== HOW MANY VERBS ==================== -->
+  <div class="question">How many verbs in the clause?</div>
+
+  <div class="flow-line"><div class="line"></div></div>
+
+  <div class="branches">
+    <!-- SINGLE VERB -->
+    <div class="node">
+      <div class="node-box" style="background: var(--teal-bg); color: var(--teal-text);" onclick="toggleDetail('single')">
+        <div class="node-title">{ Single verb }</div>
+        <div class="node-sub">{ich mag Orangen}</div>
+        <div class="mode-badge" style="background: var(--amber-bg); color: var(--amber-text);">MODE 1: V2</div>
+      </div>
+      <div class="detail-panel" id="detail-single">
+        <div class="detail-inner">
+          <div class="detail-title">System 4: Verb construction</div>
+          <div class="detail-row">
+            <div class="detail-card" style="background: var(--gray-bg); color: var(--gray-text);">
+              <strong>{ Präsens }</strong> ich gehe
+            </div>
+            <div class="detail-card" style="background: var(--gray-bg); color: var(--gray-text);">
+              <strong>{ Präteritum }</strong> ich ging
+            </div>
+          </div>
+          <div class="detail-note" style="background: var(--blue-bg); color: var(--blue-text);">Single verb = just conjugate it. Same word, different shape.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOUBLE VERB -->
+    <div class="node">
+      <div class="node-box" style="background: var(--gray-bg); color: var(--gray-text);">
+        <div class="node-title">" Double verb "</div>
+        <div class="node-sub">What type? ↓</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+
+  <!-- ==================== DOUBLE VERB TYPES ==================== -->
+  <div class="branches" style="gap: 5px;">
+    <!-- INTENTION -->
+    <div class="node">
+      <div class="node-box" style="background: var(--coral-bg); color: var(--coral-text);" onclick="toggleDetail('zu')">
+        <div class="node-title">&lt; Zu + inf &gt;</div>
+        <div class="node-sub">versuchen, vorhaben, anfangen</div>
+        <div class="mode-badge" style="background: var(--amber-bg); color: var(--amber-text);">MODE 1</div>
+      </div>
+      <div class="detail-panel" id="detail-zu">
+        <div class="detail-inner">
+          <div class="detail-title">Zu + infinitive — three triggers, same construction</div>
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text);">
+            <strong>① After intention/attempt verbs:</strong><br>
+            Ich <strong>versuche</strong>, Deutsch zu <strong>lernen</strong><br>
+            Er <strong>hat</strong> angefangen, zu <strong>arbeiten</strong><br>
+            Sie <strong>hofft</strong>, ihn zu <strong>finden</strong>
+          </div>
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text);">
+            <strong>② After "es ist" + adjective:</strong><br>
+            Es ist schwer, Deutsch zu <strong>lernen</strong><br>
+            Es ist wichtig, pünktlich zu <strong>sein</strong><br>
+            Es ist schön, hier zu <strong>wohnen</strong>
+          </div>
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text);">
+            <strong>③ After nouns:</strong><br>
+            Ich habe keine Lust, zu <strong>arbeiten</strong><br>
+            Er hat die Möglichkeit, nach Berlin zu <strong>fahren</strong>
+          </div>
+          <hr class="detail-divider">
+          <div class="detail-subtitle">um...zu / ohne...zu / anstatt...zu</div>
+          <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+            <strong>Same construction, just with a word at the front:</strong><br><br>
+            <strong>um...zu</strong> (in order to)<br>
+            Ich lerne Deutsch, <strong>um</strong> in Berlin arbeiten zu <strong>können</strong><br><br>
+            <strong>ohne...zu</strong> (without doing)<br>
+            Er ging, <strong>ohne</strong> sich zu <strong>verabschieden</strong><br><br>
+            <strong>anstatt...zu</strong> (instead of doing)<br>
+            <strong>Anstatt</strong> zu <strong>arbeiten</strong>, hat er geschlafen
+          </div>
+          <div class="detail-note" style="background: var(--purple-bg); color: var(--purple-text);">No conjugated verb. No subject. zu + infinitive just closes the clause. The opener (um/ohne/anstatt) tells you why.</div>
+          <hr class="detail-divider">
+          <div class="detail-subtitle">Separable verbs + zu</div>
+          <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+            zu goes IN THE MIDDLE of separable verbs:<br>
+            anfangen → <strong>anzufangen</strong><br>
+            anrufen → <strong>anzurufen</strong><br>
+            einkaufen → <strong>einzukaufen</strong><br>
+            <em>Ich versuche, ihn <strong>anzurufen</strong></em>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="node">
+      <div class="node-box" style="background: var(--blue-bg); color: var(--blue-text);" onclick="toggleDetail('modal')">
+        <div class="node-title">' Modal '</div>
+        <div class="node-sub">können, müssen, wollen, sollen, dürfen</div>
+        <div class="mode-badge" style="background: var(--amber-bg); color: var(--amber-text);">MODE 1</div>
+      </div>
+      <div class="detail-panel" id="detail-modal">
+        <div class="detail-inner">
+          <div class="detail-title">Modal + würde + werde</div>
+          <div class="detail-row">
+            <div class="detail-card" style="background: var(--blue-bg); color: var(--blue-text);">
+              <strong>' Modal '</strong>
+              ich <strong>kann</strong> gehen
+            </div>
+            <div class="detail-card" style="background: var(--pink-bg); color: var(--pink-text);">
+              <strong>' Futur / Konj II '</strong>
+              ich <strong>werde/würde</strong> gehen
+            </div>
+          </div>
+          <div class="detail-note" style="background: var(--blue-bg); color: var(--blue-text);">All work the same: conjugated verb in pos 2, infinitive at end</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PERFEKT -->
+    <div class="node">
+      <div class="node-box" style="background: var(--green-bg); color: var(--green-text);" onclick="toggleDetail('perfekt')">
+        <div class="node-title">~ Perfekt ~</div>
+        <div class="node-sub">haben / sein + participle</div>
+        <div class="mode-badge" style="background: var(--amber-bg); color: var(--amber-text);">MODE 1</div>
+      </div>
+      <div class="detail-panel" id="detail-perfekt">
+        <div class="detail-inner">
+          <div class="detail-title">System 5: Haben or sein?</div>
+          <div class="detail-row">
+            <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+              <strong>Movement / change → sein</strong>
+              gehen, fahren, fliegen, sterben, einschlafen, werden<br>
+              <em>Ich bin gegangen</em>
+            </div>
+            <div class="detail-card" style="background: var(--amber-bg); color: var(--amber-text);">
+              <strong>Everything else → haben</strong>
+              essen, trinken, schlafen, spielen, arbeiten, kaufen<br>
+              <em>Ich habe gegessen</em>
+            </div>
+          </div>
+          <hr class="detail-divider">
+          <div class="detail-title">Spoken German tenses — the key principle</div>
+          <div class="detail-card" style="background: var(--purple-bg); color: var(--purple-text);">
+            <strong>Is the verb carrying meaning on its own?</strong> → Präteritum<br>
+            <strong>Is it helping another verb into the past?</strong> → Perfekt (present tense helper + participle)
+          </div>
+          <div class="detail-row">
+            <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text);">
+              <strong>Carrying meaning → Präteritum</strong><br>
+              Ich <strong>hatte</strong> Kuchen (I had cake)<br>
+              Ich <strong>war</strong> müde (I was tired)<br>
+              Ich <strong>konnte</strong> schlafen (I could sleep)<br>
+              Ich <strong>wollte</strong> gehen (I wanted to go)<br><br>
+              The verb IS the point of the sentence.
+            </div>
+            <div class="detail-card" style="background: var(--green-bg); color: var(--green-text);">
+              <strong>Carrying another verb → Perfekt</strong><br>
+              Ich <strong>habe</strong> gegessen (I ate)<br>
+              Ich <strong>bin</strong> gegangen (I went)<br>
+              Ich <strong>habe</strong> geschlafen (I slept)<br><br>
+              Haben/sein stays present tense. The other verb becomes a participle.
+            </div>
+          </div>
+          <hr class="detail-divider">
+          <div class="detail-subtitle">Präteritum survivors in spoken German</div>
+          <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+            <strong>sein:</strong> war &nbsp; <strong>haben:</strong> hatte &nbsp; <strong>wissen:</strong> wusste &nbsp; <strong>geben:</strong> gab (es gab)<br>
+            <strong>können:</strong> konnte &nbsp; <strong>wollen:</strong> wollte &nbsp; <strong>müssen:</strong> musste<br>
+            <strong>sollen:</strong> sollte &nbsp; <strong>dürfen:</strong> durfte &nbsp; <strong>mögen:</strong> mochte<br>
+            <strong>denken:</strong> dachte &nbsp; <strong>finden:</strong> fand
+          </div>
+          <div class="detail-note" style="background: var(--pink-bg); color: var(--pink-text);">Bonus: add an umlaut to any of these → Konjunktiv II for free.<br>konnte → könnte, war → wäre, hatte → hätte, musste → müsste</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECTION: SHAPE THE NOUNS ==================== -->
+  <div class="section-break">
+    <div class="line"></div>
+    <div class="label">Shape the nouns</div>
+    <div class="line"></div>
+  </div>
+
+  <!-- CASES -->
+  <div class="node">
+    <div class="node-box" style="background: var(--teal-bg); color: var(--teal-text);" onclick="toggleDetail('cases')">
+      <div class="node-title">Pick the case for each noun</div>
+      <div class="node-sub">What role does this noun play in the scene?</div>
+    </div>
+    <div class="detail-panel" id="detail-cases">
+      <div class="detail-inner">
+        <div class="detail-title">System 2: Case picker</div>
+        <div class="detail-row" style="gap: 4px;">
+          <div class="detail-card" style="background: var(--purple-bg); color: var(--purple-text); text-align: center;">
+            <strong>Nominativ</strong>
+            Who's doing it?
+          </div>
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text); text-align: center;">
+            <strong>Akkusativ</strong>
+            The thing being acted on
+          </div>
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text); text-align: center;">
+            <strong>Dativ</strong>
+            The person receiving
+          </div>
+        </div>
+
+        <div class="detail-examples">
+          <div class="detail-ex" style="background: var(--coral-bg); color: var(--coral-text);">Ich kaufe <strong>einen Kaffee</strong> ← the thing (Akk)</div>
+          <div class="detail-ex" style="background: var(--teal-bg); color: var(--teal-text);">Ich gebe <strong>dem Mann</strong> den Kaffee ← person receiving (Dat)</div>
+        </div>
+
+        <hr class="detail-divider">
+        <div class="detail-subtitle">You already know cases — from English pronouns</div>
+        <div class="detail-card" style="background: var(--purple-bg); color: var(--purple-text);">
+          <strong>English changes pronouns by case too:</strong><br>
+          <strong>I</strong> saw <strong>him</strong> → I = Nominativ, him = Akkusativ<br>
+          <strong>He</strong> gave <strong>me</strong> a book → He = Nom, me = Dativ<br>
+          <strong>My</strong> book → possessive<br><br>
+          You'd NEVER say "him saw I" — your brain already knows cases.
+        </div>
+
+        <hr class="detail-divider">
+        <div class="detail-subtitle">All German pronoun forms — same logic as English</div>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; font-size: 12px; border-collapse: collapse; text-align: center; line-height: 1.8;">
+            <tr style="border-bottom: 2px solid var(--border);">
+              <td style="text-align: left; font-weight: 600; padding: 4px 6px;"></td>
+              <td style="font-weight: 600; padding: 4px 6px;">Nom</td>
+              <td style="font-weight: 600; padding: 4px 6px;">Akk</td>
+              <td style="font-weight: 600; padding: 4px 6px;">Dat</td>
+              <td style="font-weight: 600; padding: 4px 6px;">Poss</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">I</td>
+              <td style="padding: 4px 6px;">ich</td>
+              <td style="padding: 4px 6px;">mich</td>
+              <td style="padding: 4px 6px;">mir</td>
+              <td style="padding: 4px 6px;">mein</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">you</td>
+              <td style="padding: 4px 6px;">du</td>
+              <td style="padding: 4px 6px;">dich</td>
+              <td style="padding: 4px 6px;">dir</td>
+              <td style="padding: 4px 6px;">dein</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">he</td>
+              <td style="padding: 4px 6px;">er</td>
+              <td style="padding: 4px 6px;">ihn</td>
+              <td style="padding: 4px 6px;">ihm</td>
+              <td style="padding: 4px 6px;">sein</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">she</td>
+              <td style="padding: 4px 6px;">sie</td>
+              <td style="padding: 4px 6px;">sie</td>
+              <td style="padding: 4px 6px;">ihr</td>
+              <td style="padding: 4px 6px;">ihr</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">it</td>
+              <td style="padding: 4px 6px;">es</td>
+              <td style="padding: 4px 6px;">es</td>
+              <td style="padding: 4px 6px;">ihm</td>
+              <td style="padding: 4px 6px;">sein</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">we</td>
+              <td style="padding: 4px 6px;">wir</td>
+              <td style="padding: 4px 6px;">uns</td>
+              <td style="padding: 4px 6px;">uns</td>
+              <td style="padding: 4px 6px;">unser</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">you lot</td>
+              <td style="padding: 4px 6px;">ihr</td>
+              <td style="padding: 4px 6px;">euch</td>
+              <td style="padding: 4px 6px;">euch</td>
+              <td style="padding: 4px 6px;">euer</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">they</td>
+              <td style="padding: 4px 6px;">sie</td>
+              <td style="padding: 4px 6px;">sie</td>
+              <td style="padding: 4px 6px;">ihnen</td>
+              <td style="padding: 4px 6px;">ihr</td>
+            </tr>
+            <tr>
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">you (formal)</td>
+              <td style="padding: 4px 6px;">Sie</td>
+              <td style="padding: 4px 6px;">Sie</td>
+              <td style="padding: 4px 6px;">Ihnen</td>
+              <td style="padding: 4px 6px;">Ihr</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="detail-note" style="background: var(--purple-bg); color: var(--purple-text);">Once you feel cases through pronouns, transfer the same instinct to articles: der/den/dem works like er/ihn/ihm.</div>
+
+        <hr class="detail-divider">
+        <div class="detail-subtitle">The bridge — pronouns and articles follow the same pattern</div>
+        <div class="detail-row" style="gap: 4px;">
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text); text-align: center;">
+            <strong>Masculine</strong><br>
+            er → d<strong>er</strong> (Nom)<br>
+            ihn → d<strong>en</strong> (Akk)<br>
+            ihm → d<strong>em</strong> (Dat)
+          </div>
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text); text-align: center;">
+            <strong>Feminine</strong><br>
+            sie → d<strong>ie</strong> (Nom)<br>
+            sie → d<strong>ie</strong> (Akk)<br>
+            ihr → d<strong>er</strong> (Dat)
+          </div>
+          <div class="detail-card" style="background: var(--blue-bg); color: var(--blue-text); text-align: center;">
+            <strong>Neuter</strong><br>
+            es → d<strong>as</strong> (Nom)<br>
+            es → d<strong>as</strong> (Akk)<br>
+            ihm → d<strong>em</strong> (Dat)
+          </div>
+        </div>
+
+        <hr class="detail-divider">
+        <div class="detail-subtitle">Wechselpräpositionen: in, auf, an, über, unter, vor, hinter, neben, zwischen</div>
+        <div class="detail-row">
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text);">
+            <strong>Motion TO → Akk</strong>
+            Think: arrow →<br>
+            <em>Ich gehe in <strong>die</strong> Küche</em>
+          </div>
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+            <strong>Already THERE → Dat</strong>
+            Think: dot ●<br>
+            <em>Ich bin in <strong>der</strong> Küche</em>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+  <div class="flow-line"><div class="arrow"></div></div>
+
+  <!-- ADJECTIVE SIGNAL -->
+  <div class="node">
+    <div class="node-box" style="background: var(--coral-bg); color: var(--coral-text);" onclick="toggleDetail('adj')">
+      <div class="node-title">If adjective: who carries the signal?</div>
+      <div class="node-sub">Someone must show the gender/case — article or adjective</div>
+    </div>
+    <div class="detail-panel" id="detail-adj">
+      <div class="detail-inner">
+        <div class="detail-title">System 3: Adjective signal rule</div>
+        <div class="detail-row">
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+            <strong>Article shows it → adjective relaxes</strong>
+            Weak ending: just -e or -en<br>
+            <em><strong>der</strong> kalt<strong>e</strong> Kaffee</em><br>
+            <em><strong>den</strong> kalt<strong>en</strong> Kaffee</em>
+          </div>
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text);">
+            <strong>No article → adjective steps up</strong>
+            Strong ending: looks like der/die/das<br>
+            <em>kalt<strong>er</strong> Kaffee</em> (like d<strong>er</strong>)<br>
+            <em>kalt<strong>en</strong> Kaffee</em> (like d<strong>en</strong>)
+          </div>
+        </div>
+        <div class="detail-note" style="background: var(--purple-bg); color: var(--purple-text);">The signal must always be carried. If the article won't, the adjective must.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+  <div class="flow-line"><div class="arrow"></div></div>
+
+  <!-- DA+PREPOSITION -->
+  <div class="node">
+    <div class="node-box" style="background: var(--blue-bg); color: var(--blue-text);" onclick="toggleDetail('daprep')">
+      <div class="node-title">If pronoun refers to a thing: da+preposition</div>
+      <div class="node-sub">daran, damit, darauf, davon, darüber — replaces "preposition + it"</div>
+    </div>
+    <div class="detail-panel" id="detail-daprep">
+      <div class="detail-inner">
+        <div class="detail-title">Thing → da+preposition. Person → preposition + pronoun.</div>
+        <div class="detail-row">
+          <div class="detail-card" style="background: var(--blue-bg); color: var(--blue-text);">
+            <strong>Referring to a THING:</strong><br>
+            Ich denke <strong>daran</strong> (I think about it)<br>
+            Ich freue mich <strong>darauf</strong> (I look forward to it)<br>
+            Ich bin <strong>damit</strong> einverstanden (I agree with it)<br>
+            Ich habe <strong>davon</strong> gehört (I heard about it)<br>
+            Wir reden <strong>darüber</strong> (We talk about it)
+          </div>
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+            <strong>Referring to a PERSON:</strong><br>
+            Ich denke <strong>an ihn</strong> (I think about him)<br>
+            Ich warte <strong>auf sie</strong> (I wait for her)<br>
+            Ich rede <strong>über ihn</strong> (I talk about him)<br><br>
+            Person = normal preposition + pronoun
+          </div>
+        </div>
+        <hr class="detail-divider">
+        <div class="detail-subtitle">Building da+preposition</div>
+        <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+          <strong>Consonant:</strong> da + mit = <strong>damit</strong>, da + von = <strong>davon</strong>, da + für = <strong>dafür</strong><br>
+          <strong>Vowel:</strong> da + <strong>r</strong> + an = <strong>daran</strong>, da + <strong>r</strong> + auf = <strong>darauf</strong>, da + <strong>r</strong> + über = <strong>darüber</strong><br><br>
+          If the preposition starts with a vowel, stick an <strong>r</strong> in the middle.
+        </div>
+        <div class="detail-note" style="background: var(--purple-bg); color: var(--purple-text);">da+preposition also connects to zu-clauses: Ich freue mich darauf, dich zu sehen (I look forward to seeing you)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECTION: PLACE EVERYTHING ==================== -->
+  <div class="section-break">
+    <div class="line"></div>
+    <div class="label">Place everything</div>
+    <div class="line"></div>
+  </div>
+
+  <!-- CONJUNCTION / WORD ORDER -->
+  <div class="node">
+    <div class="node-box" style="background: var(--bg2); border: 1px solid var(--border);" onclick="toggleDetail('conjintro')">
+      <div class="node-title" style="color: var(--text);">Conjunctions — connecting clauses</div>
+      <div class="node-sub" style="color: var(--text2);">A conjunction is a joining word. It glues two clauses together. The TYPE of conjunction determines word order. Tap to learn more.</div>
+    </div>
+    <div class="detail-panel" id="detail-conjintro">
+      <div class="detail-inner">
+        <div class="detail-title">What is a conjunction?</div>
+        <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+          <strong>A conjunction joins two ideas into one sentence.</strong>
+          Without: "I'm tired." + "I drank coffee."<br>
+          With: "I'm tired <strong>because</strong> I drank coffee."<br><br>
+          The conjunction word tells you which MODE to use. There are three types — but only one changes the word order.
+        </div>
+        <hr class="detail-divider">
+        <div class="detail-subtitle">The feel test for identifying the type</div>
+        <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+          <strong>Does the clause feel incomplete on its own?</strong>
+          "Because I drank coffee..." → Hanging! Needs more! → <strong>Subordinating</strong><br>
+          "I drank coffee and..." → Each half works alone → <strong>Not subordinating</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+
+  <div class="question">Which type of conjunction?</div>
+
+  <div class="flow-line"><div class="line" style="height: 12px;"></div></div>
+
+  <!-- Three conjunction types -->
+  <div style="display: flex; flex-direction: column; gap: 6px;">
+
+    <!-- SUBORDINATING — DOORWAY 1: Classic conjunctions -->
+    <div class="node">
+      <div class="node-box" style="background: var(--teal-bg); color: var(--teal-text);" onclick="toggleDetail('subord1')">
+        <div class="node-title">
+          ( Subordinating ① ) Classic conjunctions
+          <span class="node-tag" style="background: rgba(15,157,118,0.2);">MODE 2</span>
+        </div>
+        <div class="node-sub">dass, weil, obwohl, wenn, als, ob, bevor, nachdem, damit — <strong>easy to spot</strong></div>
+      </div>
+      <div class="detail-panel" id="detail-subord1">
+        <div class="detail-inner">
+          <div class="detail-title">All verbs stack at the end. Conjugated verb goes last.</div>
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+            <strong>dass</strong> (that) — <em>...dass er müde <strong>ist</strong></em><br>
+            <strong>weil</strong> (because) — <em>...weil ich Kaffee getrunken <strong>habe</strong></em><br>
+            <strong>obwohl</strong> (although) — <em>...obwohl er müde <strong>ist</strong></em><br>
+            <strong>wenn</strong> (if/when) — <em>...wenn ich Zeit <strong>habe</strong></em><br>
+            <strong>als</strong> (when, past) — <em>...als ich jung <strong>war</strong></em><br>
+            <strong>ob</strong> (whether) — <em>...ob er kommen <strong>kann</strong></em><br>
+            <strong>bevor</strong> (before) — <em>...bevor er nach Hause <strong>geht</strong></em><br>
+            <strong>nachdem</strong> (after) — <em>...nachdem er gegessen <strong>hat</strong></em><br>
+            <strong>damit</strong> (so that) — <em>...damit er schlafen <strong>kann</strong></em>
+          </div>
+          <div class="detail-note" style="background: var(--bg2); color: var(--text);">These open a door that <strong>must</strong> be closed by another clause. "Weil ich Kaffee getrunken habe..." — your brain is hanging, waiting. That hanging feeling = subordinating = stack.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBORDINATING — DOORWAY 2: W-words -->
+    <div class="node">
+      <div class="node-box" style="background: var(--teal-bg); color: var(--teal-text); border-left: 3px solid var(--teal);" onclick="toggleDetail('subord2')">
+        <div class="node-title">
+          ( Subordinating ② ) W-words
+          <span class="node-tag" style="background: rgba(15,157,118,0.2);">MODE 2</span>
+        </div>
+        <div class="node-sub">wo, wohin, wann, warum, wie, was, wer — <strong>sneaky! They look like questions</strong></div>
+      </div>
+      <div class="detail-panel" id="detail-subord2">
+        <div class="detail-inner">
+          <div class="detail-title">Embedded questions — the question word becomes a conjunction</div>
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+            <strong>Direct question (Mode 1):</strong><br>
+            <strong>Wohin</strong> soll ich den Tisch <strong>stellen</strong>?<br><br>
+            <strong>Embedded inside another sentence (Mode 2):</strong><br>
+            Er fragt, <strong>wohin</strong> er den Tisch stellen <strong>soll</strong>
+          </div>
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+            <strong>wo</strong> (where) — <em>...wo er <strong>wohnt</strong></em><br>
+            <strong>wohin</strong> (where to) — <em>...wohin er gehen <strong>soll</strong></em><br>
+            <strong>wann</strong> (when) — <em>...wann er kommen <strong>kann</strong></em><br>
+            <strong>warum</strong> (why) — <em>...warum er müde <strong>ist</strong></em><br>
+            <strong>wie</strong> (how) — <em>...wie man das machen <strong>kann</strong></em><br>
+            <strong>was</strong> (what) — <em>...was er gekauft <strong>hat</strong></em><br>
+            <strong>wer</strong> (who) — <em>...wer das gesagt <strong>hat</strong></em>
+          </div>
+          <div class="detail-note" style="background: var(--amber-bg); color: var(--amber-text);">Spot them after verbs about knowing, asking, telling: fragen, wissen, sagen, erzählen, verstehen</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBORDINATING — DOORWAY 3: Relative clauses -->
+    <div class="node">
+      <div class="node-box" style="background: var(--teal-bg); color: var(--teal-text); border-left: 3px solid var(--teal);" onclick="toggleDetail('subord3')">
+        <div class="node-title">
+          ( Subordinating ③ ) Relative clauses
+          <span class="node-tag" style="background: rgba(15,157,118,0.2);">MODE 2</span>
+        </div>
+        <div class="node-sub">der, die, das, den, dem after a comma — <strong>sneakiest! They look like articles</strong></div>
+      </div>
+      <div class="detail-panel" id="detail-subord3">
+        <div class="detail-inner">
+          <div class="detail-title">Adding extra info about a noun — relative pronoun opens a Nebensatz</div>
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+            The car <strong>that</strong> was standing there →<br>
+            Das Auto, <strong>das</strong> dort gestanden <strong>hat</strong><br><br>
+            The man <strong>who</strong> I asked →<br>
+            Der Mann, <strong>den</strong> ich gefragt <strong>habe</strong><br><br>
+            The woman <strong>to whom</strong> I gave it →<br>
+            Die Frau, <strong>der</strong> ich es gegeben <strong>habe</strong>
+          </div>
+          <hr class="detail-divider">
+          <div class="detail-subtitle">How to spot them</div>
+          <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+            Look for a <strong>comma</strong> followed by der/die/das/den/dem that refers <strong>back</strong> to a noun you just mentioned. That comma + pronoun = new clause → Mode 2.
+          </div>
+          <hr class="detail-divider">
+          <div class="detail-subtitle">Which case for the relative pronoun?</div>
+          <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+            The pronoun takes the case of its role <em>inside its own clause</em>:<br>
+            ...<strong>der</strong> dort wohnt (he = subject → Nom)<br>
+            ...<strong>den</strong> ich gefragt habe (him = thing acted on → Akk)<br>
+            ...<strong>dem</strong> ich es gegeben habe (to him = receiver → Dat)
+          </div>
+          <div class="detail-note" style="background: var(--amber-bg); color: var(--amber-text);">Test: can you replace it with "which" or "whom"? → It's a relative clause, not "dass"</div>
+          <hr class="detail-divider">
+          <div class="detail-subtitle">Embedded relative clauses — they split the main clause!</div>
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text);">
+            <strong>A relative clause is stapled to the noun it describes.</strong> If that noun is the subject, the relative clause jumps in right after it — splitting the main clause in half. The main clause pauses, the relative clause adds info, then the main clause resumes.
+          </div>
+          <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+            <strong>Think of it like brackets in maths:</strong><br><br>
+            <strong>[</strong> Subject <strong>(</strong> description of subject <strong>)</strong> verb + rest <strong>]</strong><br><br>
+            <span style="font-family: 'DM Mono', monospace; font-size: 12px;">
+            [Der große Mann <strong>(der vor dem Gebäude steht)</strong> weiß nicht]<br><br>
+            [Die Frau <strong>(die neben mir wohnt)</strong> hat einen Hund]<br><br>
+            [Das Auto <strong>(das ich gestern gekauft habe)</strong> ist rot]<br><br>
+            [Mein Bruder <strong>(der in Berlin lebt)</strong> kommt morgen]
+            </span>
+          </div>
+          <div class="detail-card" style="background: var(--green-bg); color: var(--green-text);">
+            <strong>The test:</strong> Remove the relative clause. Does the main clause still work on its own?<br><br>
+            "Der große Mann weiß nicht" → ✓ Complete<br>
+            "Die Frau hat einen Hund" → ✓ Complete<br>
+            "Das Auto ist rot" → ✓ Complete<br><br>
+            If yes → the relative clause is an insert, not a separate clause. The main clause is still Mode 1, verb still in position 2. The relative clause is Mode 2 inside its own brackets.
+          </div>
+          <div class="detail-note" style="background: var(--purple-bg); color: var(--purple-text);">The relative clause doesn't change the main clause's mode. It's a pause — like a whispered aside — then the main clause continues.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align: center; padding: 6px; margin: 2px 0;">
+      <span style="font-size: 12px; padding: 4px 12px; border-radius: 8px; background: var(--purple-bg); color: var(--purple-text); font-weight: 500;">All three feel incomplete → All three stack verbs at end → Same rule</span>
+    </div>
+
+    <!-- COORDINATING -->
+    <div class="node">
+      <div class="node-box" style="background: var(--amber-bg); color: var(--amber-text);" onclick="toggleDetail('coord')">
+        <div class="node-title">
+          ^ Coordinating ^
+          <span class="node-tag" style="background: rgba(186,117,23,0.2);">STAYS → MODE 1</span>
+        </div>
+        <div class="node-sub">Joins two <strong>equal, complete</strong> clauses — each could stand alone</div>
+      </div>
+      <div class="detail-panel" id="detail-coord">
+        <div class="detail-inner">
+          <div class="detail-title">STAYS MODE 1 — Like starting a new sentence</div>
+          <div class="detail-card" style="background: var(--amber-bg); color: var(--amber-text);">
+            <strong>These words keep Mode 1:</strong><br>
+            <strong>und</strong> (and) — <em>Ich trinke Kaffee <strong>und</strong> er trinkt Tee</em><br>
+            <strong>aber</strong> (but) — <em>Ich bin müde, <strong>aber</strong> ich kann nicht schlafen</em><br>
+            <strong>oder</strong> (or) — <em>Kommst du mit, <strong>oder</strong> bleibst du?</em><br>
+            <strong>denn</strong> (because) — <em>Ich bin müde, <strong>denn</strong> ich habe schlecht geschlafen</em><br>
+            <strong>sondern</strong> (but rather) — <em>Nicht Kaffee, <strong>sondern</strong> Tee</em>
+          </div>
+          <hr class="detail-divider">
+          <div class="detail-subtitle">Why don't they change anything?</div>
+          <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+            Both halves are <strong>complete sentences</strong>. "Ich trinke Kaffee" works alone. "Er trinkt Tee" works alone. The conjunction just glues them together — it doesn't change either one. Think of ^ ^ as invisible. The clause after it starts fresh, as if it were a brand new sentence.
+          </div>
+          <div class="detail-note" style="background: var(--amber-bg); color: var(--amber-text);">Easy trick: "denn" (because, Mode 1) vs "weil" (because, Mode 2). Same meaning, different mode!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADVERBIAL -->
+    <div class="node">
+      <div class="node-box" style="background: var(--pink-bg); color: var(--pink-text);" onclick="toggleDetail('adverb')">
+        <div class="node-title">
+          -- Adverbial --
+          <span class="node-tag" style="background: rgba(196,75,114,0.2);">STAYS → MODE 1</span>
+        </div>
+        <div class="node-sub">Shows <strong>cause, result, or contrast</strong> — sits in pos 1, verb stays pos 2</div>
+      </div>
+      <div class="detail-panel" id="detail-adverb">
+        <div class="detail-inner">
+          <div class="detail-title">STAYS MODE 1 — Adverb steals position 1</div>
+          <div class="detail-card" style="background: var(--pink-bg); color: var(--pink-text);">
+            <strong>Result:</strong><br>
+            <strong>deshalb</strong> (therefore) — <em><strong>Deshalb</strong> kann ich nicht schlafen</em><br>
+            <strong>deswegen</strong> (that's why) — <em><strong>Deswegen</strong> bin ich müde</em><br><br>
+            <strong>Contrast:</strong><br>
+            <strong>trotzdem</strong> (nevertheless) — <em><strong>Trotzdem</strong> gehe ich arbeiten</em><br>
+            <strong>allerdings</strong> (however) — <em><strong>Allerdings</strong> ist er spät gekommen</em><br><br>
+            <strong>Time:</strong><br>
+            <strong>dann</strong> (then) — <em><strong>Dann</strong> gehen wir nach Hause</em><br>
+            <strong>danach</strong> (after that) — <em><strong>Danach</strong> hat er geschlafen</em>
+          </div>
+          <hr class="detail-divider">
+          <div class="detail-subtitle">Why aren't these special?</div>
+          <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+            These aren't really conjunctions at all — they're <strong>adverbs</strong> that happen to sit at the start. They're just filling position 1, like "Heute" or "In Berlin" would. The verb is still in position 2. The subject gets bumped to position 3. Nothing about Mode 1 has changed — it's just a different word sitting in the free seat.
+          </div>
+          <div class="pos1-grid" style="margin-top: 8px;">
+            <div class="pos1-row">
+              <span class="pos1-word" style="color: var(--pink);">Deshalb</span>
+              <span class="pos1-rest"><strong>kann</strong> ich nicht schlafen</span>
+              <span class="pos1-label">verb still pos 2</span>
+            </div>
+            <div class="pos1-row">
+              <span class="pos1-word" style="color: var(--text2);">Ich</span>
+              <span class="pos1-rest"><strong>kann</strong> nicht schlafen</span>
+              <span class="pos1-label">same sentence!</span>
+            </div>
+          </div>
+          <div class="detail-note" style="background: var(--pink-bg); color: var(--pink-text);">Same Mode 1. Same verb position. Just a different word in the free seat.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+
+  <!-- Mode summary + SOV insight -->
+  <div class="node">
+    <div class="node-box" style="background: var(--purple-bg); color: var(--purple-text);" onclick="toggleDetail('sov')">
+      <div class="node-title">German is naturally SOV</div>
+      <div class="node-sub">Only Hauptsätze pull the CV to position 2. Nebensätze show the true word order.</div>
+    </div>
+    <div class="detail-panel" id="detail-sov">
+      <div class="detail-inner">
+        <div class="detail-title">SOV is the default — V2 is the exception</div>
+        <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+          <strong>Nebensatz shows German's TRUE word order (SOV):</strong><br>
+          ...weil <strong>ich</strong> Brot gekauft <strong>habe</strong><br>
+          ...weil <strong>ich</strong> heute nicht gut schlafen <strong>kann</strong><br>
+          ...weil <strong>er</strong> mir das Buch gegeben <strong>hat</strong><br><br>
+          Subject → Object → Verbs (all stacked at end)
+        </div>
+        <div class="detail-card" style="background: var(--amber-bg); color: var(--amber-text);">
+          <strong>Hauptsatz just yanks the CV to position 2:</strong><br>
+          <strong>Ich habe</strong> Brot gekauft<br>
+          <strong>Ich kann</strong> heute nicht gut schlafen<br>
+          <strong>Er hat</strong> mir das Buch gegeben<br><br>
+          Everything else stays in the same position — only the CV moves.
+        </div>
+        <hr class="detail-divider">
+        <div class="detail-subtitle">Why this matters for speaking</div>
+        <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+          <strong>Think in SOV first.</strong> Pick the target (object), then fire (verb). In a Nebensatz, you're done — that's the natural order. In a Hauptsatz, just pull the CV forward to position 2.<br><br>
+          <strong>English brain:</strong> I have bought... (what?) ...bread<br>
+          <strong>German brain:</strong> I bread... (what did I do?) ...bought have<br><br>
+          The only verb you hold in your pocket is the CV. Everything else flows naturally.
+        </div>
+        <hr class="detail-divider">
+        <div class="detail-subtitle">Evidence that SOV is the true default</div>
+        <div class="detail-card" style="background: var(--bg2); color: var(--text);">
+          German children speak SOV before V2 — their first sentences are "Mama Milch haben"<br><br>
+          Non-conjugated verbs (infinitives, participles) always sit at the end, even in Hauptsätze<br><br>
+          Every Nebensatz, relative clause, and W-word clause uses SOV — V2 only happens in main clauses
+        </div>
+        <div class="detail-note" style="background: var(--purple-bg); color: var(--purple-text);">Default = SOV. Hauptsatz extracts the CV to position 2. That's the whole system.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+  <div class="flow-line"><div class="arrow"></div></div>
+
+  <!-- CV STACKING -->
+  <div class="node">
+    <div class="node-box" style="background: var(--green-bg); color: var(--green-text);" onclick="toggleDetail('cvstack')">
+      <div class="node-title">One conjugated verb (CV) per clause</div>
+      <div class="node-sub">Mode 1 → CV in position 2. Mode 2 → CV goes last. Everything else stacks before it.</div>
+    </div>
+    <div class="detail-panel" id="detail-cvstack">
+      <div class="detail-inner">
+        <div class="detail-title">The CV is the only verb that changes — the rest are unconjugated</div>
+
+        <div class="detail-card" style="background: var(--amber-bg); color: var(--amber-text);">
+          <strong>Mode 1 — CV in position 2, rest at end:</strong><br>
+          Präsens: Ich <strong>gehe</strong><br>
+          Präteritum: Ich <strong>ging</strong><br>
+          Perfekt: Ich <strong>habe</strong> gegessen<br>
+          Modal: Ich <strong>kann</strong> schwimmen<br>
+          Futur: Ich <strong>werde</strong> gehen<br>
+          Konj II: Ich <strong>würde</strong> gehen
+        </div>
+
+        <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+          <strong>Mode 2 — everything stacks, CV last:</strong><br>
+          Präsens: ...weil ich <strong>gehe</strong><br>
+          Präteritum: ...weil ich <strong>ging</strong><br>
+          Perfekt: ...weil ich gegessen <strong>habe</strong><br>
+          Modal: ...weil ich schwimmen <strong>kann</strong><br>
+          Futur: ...weil ich gehen <strong>werde</strong><br>
+          Konj II: ...weil ich gehen <strong>würde</strong>
+        </div>
+
+        <div class="detail-note" style="background: var(--purple-bg); color: var(--purple-text);">Same pattern every time. The CV is like a full stop — in Mode 1 it comes early (pos 2), in Mode 2 it closes the clause (last).</div>
+
+        <hr class="detail-divider">
+        <div class="detail-title">Three helpers — the entire tense system</div>
+        <div class="detail-row" style="gap: 4px;">
+          <div class="detail-card" style="background: var(--green-bg); color: var(--green-text); text-align: center;">
+            <strong>haben / sein</strong><br>
+            puts verbs in the past<br>
+            <em>habe gemacht, bin gegangen</em>
+          </div>
+          <div class="detail-card" style="background: var(--blue-bg); color: var(--blue-text); text-align: center;">
+            <strong>werden</strong><br>
+            puts verbs in the future<br>
+            <em>werde machen, werde gehen</em>
+          </div>
+          <div class="detail-card" style="background: var(--pink-bg); color: var(--pink-text); text-align: center;">
+            <strong>würde</strong><br>
+            puts verbs in "would"<br>
+            <em>würde machen, würde gehen</em>
+          </div>
+        </div>
+        <div class="detail-note" style="background: var(--bg2); color: var(--text);">Past helpers grab <strong>participles</strong> (already happened). Future helpers grab <strong>infinitives</strong> (hasn't happened yet).</div>
+
+        <hr class="detail-divider">
+        <div class="detail-title">Five tenses — feel them in English, no Latin needed</div>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; font-size: 12px; border-collapse: collapse; text-align: center; line-height: 1.8;">
+            <tr style="border-bottom: 2px solid var(--border);">
+              <td style="text-align: left; font-weight: 600; padding: 4px 6px;">English feel</td>
+              <td style="font-weight: 600; padding: 4px 6px;">would</td>
+              <td style="font-weight: 600; padding: 4px 6px;">did</td>
+              <td style="font-weight: 600; padding: 4px 6px;">have done</td>
+              <td style="font-weight: 600; padding: 4px 6px;">will do</td>
+              <td style="font-weight: 600; padding: 4px 6px;">had done</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">werden</td>
+              <td style="padding: 4px 6px;">würde</td>
+              <td style="padding: 4px 6px;">wurde</td>
+              <td style="padding: 4px 6px;">bin geworden</td>
+              <td style="padding: 4px 6px;">werde werden</td>
+              <td style="padding: 4px 6px;">war geworden</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">haben</td>
+              <td style="padding: 4px 6px;">hätte</td>
+              <td style="padding: 4px 6px;">hatte</td>
+              <td style="padding: 4px 6px;">habe gehabt</td>
+              <td style="padding: 4px 6px;">werde haben</td>
+              <td style="padding: 4px 6px;">hatte gehabt</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">sein</td>
+              <td style="padding: 4px 6px;">wäre</td>
+              <td style="padding: 4px 6px;">war</td>
+              <td style="padding: 4px 6px;">bin gewesen</td>
+              <td style="padding: 4px 6px;">werde sein</td>
+              <td style="padding: 4px 6px;">war gewesen</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">können <span style="font-size: 10px; opacity: 0.7;">(modal)</span></td>
+              <td style="padding: 4px 6px;">könnte</td>
+              <td style="padding: 4px 6px;">konnte</td>
+              <td style="padding: 4px 6px; opacity: 0.4;">just use konnte</td>
+              <td style="padding: 4px 6px;">werde können</td>
+              <td style="padding: 4px 6px; opacity: 0.4;">just use konnte</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">sprechen <span style="font-size: 10px; opacity: 0.7;">(strong)</span></td>
+              <td style="padding: 4px 6px;">würde sprechen</td>
+              <td style="padding: 4px 6px;">sprach</td>
+              <td style="padding: 4px 6px;">habe gesprochen</td>
+              <td style="padding: 4px 6px;">werde sprechen</td>
+              <td style="padding: 4px 6px;">hatte gesprochen</td>
+            </tr>
+            <tr>
+              <td style="text-align: left; padding: 4px 6px; font-weight: 500;">machen <span style="font-size: 10px; opacity: 0.7;">(weak)</span></td>
+              <td style="padding: 4px 6px;">würde machen</td>
+              <td style="padding: 4px 6px;">machte</td>
+              <td style="padding: 4px 6px;">habe gemacht</td>
+              <td style="padding: 4px 6px;">werde machen</td>
+              <td style="padding: 4px 6px;">hatte gemacht</td>
+            </tr>
+          </table>
+        </div>
+        <div class="detail-note" style="background: var(--purple-bg); color: var(--purple-text);">
+          <strong>would</strong> = umlaut. <strong>Did</strong> = strip the dots. <strong>Have done</strong> = present helper + participle. <strong>Will do</strong> = werde + infinitive. <strong>Had done</strong> = past helper + participle.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+  <div class="flow-line"><div class="arrow"></div></div>
+
+  <!-- PRONOUN ORDER -->
+  <div class="node">
+    <div class="node-box" style="background: var(--amber-bg); color: var(--amber-text);" onclick="toggleDetail('pronoun')">
+      <div class="node-title">If pronouns: order them</div>
+      <div class="node-sub">Short things first. Pronouns before nouns.</div>
+    </div>
+    <div class="detail-panel" id="detail-pronoun">
+      <div class="detail-inner">
+        <div class="detail-title">System 6: Pronoun order</div>
+        <div class="detail-row">
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text);">
+            <strong>Both pronouns → Akk first</strong>
+            <em>Ich gebe <strong>es ihm</strong></em>
+          </div>
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+            <strong>Pronoun + noun → pronoun first</strong>
+            <em>Ich gebe <strong>ihm</strong> den Kaffee</em>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+  <div class="flow-line"><div class="arrow"></div></div>
+
+  <!-- NICHT -->
+  <div class="node">
+    <div class="node-box" style="background: var(--pink-bg); color: var(--pink-text);" onclick="toggleDetail('nicht')">
+      <div class="node-title">If negating: place nicht</div>
+      <div class="node-sub">As late as possible, but before what it negates</div>
+    </div>
+    <div class="detail-panel" id="detail-nicht">
+      <div class="detail-inner">
+        <div class="detail-title">System 7: Nicht placement</div>
+        <div class="detail-row">
+          <div class="detail-card" style="background: var(--teal-bg); color: var(--teal-text);">
+            <strong>Whole sentence → before final verb</strong>
+            <em>Ich kann heute <strong>nicht</strong> schlafen</em><br>
+            <em>Er ist <strong>nicht</strong> gekommen</em>
+          </div>
+          <div class="detail-card" style="background: var(--coral-bg); color: var(--coral-text);">
+            <strong>One thing → right before it</strong>
+            <em>Ich trinke <strong>nicht</strong> Kaffee, sondern Tee</em>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECTION: NESTING ==================== -->
+  <div class="section-break">
+    <div class="line"></div>
+    <div class="label">Nesting in action</div>
+    <div class="line"></div>
+  </div>
+
+  <div class="node">
+    <div class="node-box" style="background: var(--bg2); border: 1px solid var(--border);" onclick="toggleDetail('nesting')">
+      <div class="node-title" style="color: var(--text);">See nesting examples</div>
+      <div class="node-sub" style="color: var(--text2);">Double verbs inside conjunctions — tap to expand</div>
+    </div>
+    <div class="detail-panel" id="detail-nesting">
+      <div class="detail-inner">
+        <div class="detail-title">Conjunction picks the mode → mode places the conjugated verb</div>
+        <div class="detail-ex" style="background: var(--teal-bg); color: var(--teal-text);">
+          <strong>[Ich glaube], (dass er schwimmen 'kann')</strong><br>
+          'modal' inside ( ) → MODE 2 → modal dragged to end
+        </div>
+        <div class="detail-ex" style="background: var(--teal-bg); color: var(--teal-text);">
+          <strong>[Ich glaube], (dass er gut geschlafen ~hat~)</strong><br>
+          ~perfekt~ inside ( ) → MODE 2 → haben to end
+        </div>
+        <div class="detail-ex" style="background: var(--teal-bg); color: var(--teal-text);">
+          <strong>[Sie sagt], (dass er &lt;zu schlafen versucht&gt;)</strong><br>
+          &lt;zu&gt; inside ( ) → MODE 2 → conjugated verb to end
+        </div>
+        <div class="detail-ex" style="background: var(--amber-bg); color: var(--amber-text);">
+          <strong>--Deshalb-- 'kann' er nicht schlafen</strong><br>
+          'modal' with -- -- → STAYS Mode 1 → modal in pos 2
+        </div>
+        <div class="detail-ex" style="background: var(--amber-bg); color: var(--amber-text);">
+          <strong>^und^ er ~hat~ gut geschlafen</strong><br>
+          ~perfekt~ with ^ ^ → STAYS Mode 1 → haben in pos 2
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-line"><div class="line"></div></div>
+  <div class="flow-line"><div class="arrow"></div></div>
+
+  <!-- DONE -->
+  <div class="node">
+    <div class="node-box" style="background: var(--purple-bg); color: var(--purple-text); text-align: center;">
+      <div class="node-title" style="justify-content: center; font-size: 16px;">Done. You've built a German sentence.</div>
+      <div class="node-sub" style="margin-top: 4px;">Two modes. One exception. Seven systems.</div>
+    </div>
+  </div>
+
+  <div style="text-align: center; margin-top: 20px; padding: 12px; font-size: 12px; color: var(--text3); line-height: 1.7; font-family: 'DM Mono', monospace;">
+    V2 is the default. Nebensatz is the only exception.<br>
+    Cases shape the nouns. Modes place the verbs.<br>
+    Not every step fires every time — skip what you don't need.
+  </div>
+</div>
+
+<script>
+function toggleDetail(id) {
+  var panel = document.getElementById('detail-' + id);
+  if (!panel) return;
+  var isOpen = panel.classList.contains('open');
+  var allPanels = document.querySelectorAll('.detail-panel.open');
+  for (var i = 0; i < allPanels.length; i++) {
+    allPanels[i].classList.remove('open');
+  }
+  if (!isOpen) {
+    panel.classList.add('open');
+    setTimeout(function() { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 100);
+  }
+  if (window.event) window.event.stopPropagation();
+}
+</script>
+
+</body>
+</html>
